@@ -149,9 +149,20 @@
   .meta-val { color: var(--muted); font-variant-numeric: tabular-nums; }
   /* 사진 크기는 4장 기준으로 통일 — 장수가 적어도 같은 크기, 왼쪽 정렬 */
   /* 사진 탭 -> 확대 라이트박스 */
-  #lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(24,21,18,0.92); display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
-  #lightbox.open { display: flex; }
-  #lightbox img { max-width: 100%; max-height: 86vh; border-radius: 12px; }
+  /* 확대 상태에서 같은 장소 사진을 좌우로 넘김 (스와이프 / 화살표 / 키보드) */
+  #lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(24,21,18,0.97); display: none; }
+  #lightbox.open { display: block; }
+  .lb-track { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .lb-track::-webkit-scrollbar { display: none; }
+  .lb-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; align-items: center; justify-content: center; padding: 56px 20px; box-sizing: border-box; cursor: zoom-out; }
+  .lb-slide img { max-width: 100%; max-height: 100%; border-radius: 12px; cursor: default; user-select: none; -webkit-user-drag: none; }
+  .lb-count { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; color: rgba(255,255,255,0.75); font-size: 12.5px; letter-spacing: 0.12em; pointer-events: none; font-variant-numeric: tabular-nums; }
+  .lb-close, .lb-nav { position: absolute; border: 0; background: rgba(255,255,255,0.12); color: #fff; border-radius: 99px; width: 40px; height: 40px; font-size: 20px; line-height: 40px; padding: 0; cursor: pointer; }
+  .lb-close { top: 12px; right: 12px; }
+  .lb-nav { top: 50%; transform: translateY(-50%); display: none; }
+  .lb-prev { left: 12px; } .lb-next { right: 12px; }
+  @media (hover: hover) and (pointer: fine) { #lightbox.multi .lb-nav { display: block; } }
+  .lb-nav[disabled] { opacity: 0.25; cursor: default; }
   .strip img { cursor: zoom-in; }
   .strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
   .strip.nocap { margin-bottom: 12px; }
@@ -213,7 +224,7 @@
   </footer>
 </div>
 
-<div id="lightbox"><img alt=""></div>
+<div id="lightbox" role="dialog" aria-modal="true"><div class="lb-track"></div><button class="lb-nav lb-prev" aria-label="Previous">&#8249;</button><button class="lb-nav lb-next" aria-label="Next">&#8250;</button><button class="lb-close" aria-label="Close">&#215;</button><div class="lb-count"></div></div>
 
 <script>
 /* ============================================================
@@ -348,7 +359,8 @@ const CHIP = {
   dm: ["인스타 DM 예약 권장","Book via Instagram DM","请通过Instagram私信预约","請透過Instagram私訊預約","InstagramのDMで予約","Reserva por DM de Instagram","Réservation par DM Instagram","Reservierung per Instagram-DM"],
   early: ["오픈 전 대기","Arrive before opening","建议开门前到","建議開門前到","開店前に並ぶ","Llega antes de abrir","Arrivez avant l'ouverture","Vor Öffnung kommen"],
   lineFast: ["줄이 빨리 줄어요","Line moves fast","排队很快","排隊很快","回転が速い","La cola avanza rápido","La file avance vite","Geht schnell voran"],
-  takeoutBest: ["테이크아웃 추천","Best for takeout","推荐外带","推薦外帶","テイクアウト推奨","Mejor para llevar","Idéal à emporter","Am besten zum Mitnehmen"]
+  takeoutBest: ["테이크아웃 추천","Best for takeout","推荐外带","推薦外帶","テイクアウト推奨","Mejor para llevar","Idéal à emporter","Am besten zum Mitnehmen"],
+  min2: ["2인분부터 주문","Minimum order: 2 portions","最少点两人份","最少點兩人份","2人前から注文","Pedido mínimo: 2 raciones","Commande minimum : 2 portions","Mindestbestellung: 2 Portionen"]
 };
 
 /* 도보 시간 표기 */
@@ -601,16 +613,17 @@ const SECTIONS = [
       addr:"희우정로 93-1", q:"몽골생소금구이 망원" },
     { ko:"윤재윤지네 왕십리곱창", walk:5, en:"Yunjae-yunjine Gopchang",
       tag:["곱창","Gopchang (grilled intestines)","烤肠","烤腸","ホルモン焼き","Gopchang","Gopchang","Gopchang"],
-      d:["제가 가장 좋아하는 식당입니다. 돼지와 소의 곱창, 막창을 소금구이나 양념구이로 고를 수 있어요. 저의 추천은 소막창구이(2인분부터 주문 가능)와 소알곱창볶음. 친구와 둘이 가면 보통 소막창구이 2인분에 소알곱창볶음 하나, 볶음밥 하나를 먹습니다. 볶음밥도 맛있으니 꼭 함께 드셔보세요. 기본으로 나오는 콩나물국이 칼칼하니 정말 맛있는데 한 번은 리필이 되니, 살짝 느끼해질 때쯤 곁들이면 좋습니다.",
-         "My favorite restaurant of all. Beef and pork intestines come salt-grilled or marinated — my picks are the grilled beef makchang (orders start at two portions) and the stir-fried beef al-gopchang. With a friend I'll usually have two portions of makchang, one al-gopchang, and fried rice — don't skip the fried rice. The spicy bean-sprout soup that comes free is wonderful, with one refill: perfect when the richness needs cutting.",
-         "这是我最喜欢的餐厅。牛、猪的肥肠和皱胃可选盐烤或调味烤。我的推荐是烤牛皱胃（两份起点）和炒牛小肠。和朋友两个人通常点两份牛皱胃、一份炒牛小肠，再加一份炒饭——炒饭也很好吃，一定要试。免费的豆芽汤辣得过瘾，可以续一次，吃腻了来一口正好解腻。",
-         "這是我最喜歡的餐廳。牛、豬的肥腸和皺胃可選鹽烤或調味烤。我的推薦是烤牛皺胃（兩份起點）和炒牛小腸。和朋友兩個人通常點兩份牛皺胃、一份炒牛小腸，再加一份炒飯——炒飯也很好吃，一定要試。免費的豆芽湯辣得過癮，可以續一次，吃膩了來一口正好解膩。",
-         "私のいちばん好きな食堂です。牛と豚のホルモンを塩焼きかタレ焼きで選べます。おすすめは牛マクチャン焼き（2人前から）と牛アルコプチャン炒め。友達と二人ならマクチャン2人前にアルコプチャン炒め、締めのチャーハンが定番。チャーハンもおいしいのでぜひ。無料の豆もやしスープはピリ辛で絶品、一度だけおかわりできます。脂がくどくなってきた頃にどうぞ。",
-         "Mi restaurante favorito. Los intestinos de vacuno y cerdo se piden a la sal o marinados — mis elegidos son el makchang de ternera a la parrilla (mínimo dos raciones) y el salteado de al-gopchang. Entre dos solemos pedir dos de makchang, un salteado y un arroz frito — no te saltes el arroz. La sopa picante de brotes de soja que dan gratis está riquísima y se puede repetir una vez: perfecta para cortar la grasa.",
-         "Mon restaurant préféré. Tripes de bœuf et de porc, grillées au sel ou marinées — mes choix : le makchang de bœuf grillé (deux portions minimum) et le sauté d'al-gopchang. À deux, on prend deux portions de makchang, un sauté et un riz frit — ne faites pas l'impasse sur le riz. La soupe pimentée aux pousses de soja offerte est délicieuse, resservie une fois : parfaite quand le gras se fait sentir.",
-         "Mein Lieblingsrestaurant. Rinder- und Schweineinnereien gibt es salzgegrillt oder mariniert — meine Wahl: gegrilltes Rinder-Makchang (ab zwei Portionen) und gebratenes Al-Gopchang. Zu zweit nehmen wir meist zwei Portionen Makchang, ein Al-Gopchang und gebratenen Reis — den nicht auslassen. Die scharfe Sojasprossensuppe gibt es gratis mit einmal Nachschlag: perfekt, wenn es zu deftig wird."],
-      menu:["소막창구이 (2인분부터), 소알곱창볶음, 볶음밥","Grilled beef makchang (min. 2), stir-fried al-gopchang, fried rice"],
+      d:["제가 가장 좋아하는 식당입니다. 돼지와 소의 곱창, 막창을 소금구이나 양념구이로 고를 수 있어요. 저의 추천은 소막창구이와 소알곱창볶음. 친구와 둘이 가면 보통 소막창구이 2인분에 소알곱창볶음 하나, 볶음밥 하나를 먹습니다. 주문은 2인분부터 가능하고, 추가 주문은 1인분씩 할 수 있습니다. 볶음밥도 맛있으니 꼭 함께 드셔보세요. 기본으로 나오는 콩나물국이 칼칼하니 정말 맛있는데 한 번은 리필이 되니, 살짝 느끼해질 때쯤 곁들이면 좋습니다.",
+         "My favorite restaurant of all. Beef and pork intestines come salt-grilled or marinated — my picks are the grilled beef makchang and the stir-fried beef al-gopchang. With a friend I'll usually have two portions of makchang, one al-gopchang, and fried rice — don't skip the fried rice. Orders start at two portions; after that you can add one portion at a time. The spicy bean-sprout soup that comes free is wonderful, with one refill: perfect when the richness needs cutting.",
+         "这是我最喜欢的餐厅。牛、猪的肥肠和皱胃可选盐烤或调味烤。我的推荐是烤牛皱胃和炒牛小肠。和朋友两个人通常点两份牛皱胃、一份炒牛小肠，再加一份炒饭——炒饭也很好吃，一定要试。两人份起点，之后可以一份一份加点。免费的豆芽汤辣得过瘾，可以续一次，吃腻了来一口正好解腻。",
+         "這是我最喜歡的餐廳。牛、豬的肥腸和皺胃可選鹽烤或調味烤。我的推薦是烤牛皺胃和炒牛小腸。和朋友兩個人通常點兩份牛皺胃、一份炒牛小腸，再加一份炒飯——炒飯也很好吃，一定要試。兩人份起點，之後可以一份一份加點。免費的豆芽湯辣得過癮，可以續一次，吃膩了來一口正好解膩。",
+         "私のいちばん好きな食堂です。牛と豚のホルモンを塩焼きかタレ焼きで選べます。おすすめは牛マクチャン焼きと牛アルコプチャン炒め。友達と二人ならマクチャン2人前にアルコプチャン炒め、締めのチャーハンが定番。チャーハンもおいしいのでぜひ。注文は2人前から、追加は1人前ずつできます。無料の豆もやしスープはピリ辛で絶品、一度だけおかわりできます。脂がくどくなってきた頃にどうぞ。",
+         "Mi restaurante favorito. Los intestinos de vacuno y cerdo se piden a la sal o marinados — mis elegidos son el makchang de ternera a la parrilla y el salteado de al-gopchang. Entre dos solemos pedir dos de makchang, un salteado y un arroz frito — no te saltes el arroz. El pedido mínimo es de dos raciones; después puedes añadir de una en una. La sopa picante de brotes de soja que dan gratis está riquísima y se puede repetir una vez: perfecta para cortar la grasa.",
+         "Mon restaurant préféré. Tripes de bœuf et de porc, grillées au sel ou marinées — mes choix : le makchang de bœuf grillé et le sauté d'al-gopchang. À deux, on prend deux portions de makchang, un sauté et un riz frit — ne faites pas l'impasse sur le riz. La commande commence à deux portions ; ensuite, on peut en ajouter une à la fois. La soupe pimentée aux pousses de soja offerte est délicieuse, resservie une fois : parfaite quand le gras se fait sentir.",
+         "Mein Lieblingsrestaurant. Rinder- und Schweineinnereien gibt es salzgegrillt oder mariniert — meine Wahl: gegrilltes Rinder-Makchang und gebratenes Al-Gopchang. Zu zweit nehmen wir meist zwei Portionen Makchang, ein Al-Gopchang und gebratenen Reis — den nicht auslassen. Bestellt wird ab zwei Portionen, danach lässt sich jeweils eine Portion nachbestellen. Die scharfe Sojasprossensuppe gibt es gratis mit einmal Nachschlag: perfekt, wenn es zu deftig wird."],
+      menu:["소막창구이, 소알곱창볶음, 볶음밥","Grilled beef makchang, stir-fried al-gopchang, fried rice"],
       hours:"월–토 17:00–24:00 · 일 휴무",
+      chips:["min2"],
       addr:"희우정로 76", q:"윤재윤지네왕십리곱창 망원" },
     { ko:"일렌토", walk:7, en:"Il Lento", insta:"il_lento",
       tag:["파스타","Pasta & tapas","意面小馆","義大利麵小館","パスタ","Pasta y tapas","Pâtes et tapas","Pasta & Tapas"],
@@ -624,29 +637,29 @@ const SECTIONS = [
          "Ein winziges Pasta-Lokal Richtung Hapjeong, wie eine Gassen-Trattoria in Europa. Hierhin gehe ich, wenn es Pasta sein muss. Mein Tipp: Aglio e Olio — aber alles ist gut. Ab 20 Uhr gibt es auch Tapas dazu."],
       menu:["알리오 올리오 (저녁 8시 이후 타파스)","Aglio e olio (tapas after 8 pm)"],
       addr:"포은로 52-1", qn:"일렌토", qg:"일렌토(Il Lento)" },
-    { ko:"홍두깨손칼국수", walk:8, en:"Hongdukkae Kalguksu", chips:["lineFast"],
+    { ko:"홍두깨손칼국수", walk:8, en:"Hongdukkae Kalguksu", chips:["wait"],
       tag:["칼국수","Hand-cut noodle soup","手擀刀削面","手擀刀切麵","手打ちカルグクス","Sopa de fideos","Soupe de nouilles","Nudelsuppe"],
-      d:["망원시장 안의 유명한 칼국수집입니다. 평일에도 점심시간엔 늘 웨이팅이 있어요. 홍두깨로 직접 면을 밀어 만드는 집이라 면이 찰지고 맛있습니다. 칼국수 면으로 만든 옛날손짜장도 별미예요.",
-         "A famous noodle house inside Mangwon Market — even weekday lunchtimes bring a line. The noodles are rolled out by hand with a wooden pin, chewy and good. The old-style jjajang made with the same noodles is a treat too.",
-         "望远市场里有名的刀切面店，平日午餐时间也总要排队。面条用木擀面杖手工擀制，劲道好吃。用同款面条做的老式炸酱面也是一绝。",
-         "望遠市場裡有名的刀切麵店，平日午餐時間也總要排隊。麵條用木擀麵杖手工擀製，勁道好吃。用同款麵條做的老式炸醬麵也是一絕。",
-         "望遠市場の中の有名なカルグクス店。平日でも昼時は行列ができます。麺棒で手打ちする麺はもちもちで美味。同じ麺で作る昔ながらのチャジャン麺も絶品です。",
-         "Casa de fideos famosa dentro del mercado Mangwon — hay cola incluso entre semana al mediodía. La masa se estira a mano con rodillo: fideos tersos y sabrosos. El jjajang a la antigua hecho con los mismos fideos también es una delicia.",
-         "Célèbre maison de nouilles du marché Mangwon — il y a la queue même en semaine à midi. La pâte est étalée au rouleau : nouilles élastiques et savoureuses. Le jjajang à l'ancienne, fait avec les mêmes nouilles, vaut aussi le détour.",
-         "Berühmtes Nudelhaus im Mangwon-Markt — selbst wochentags steht man mittags an. Die Nudeln werden mit dem Holzroller von Hand ausgerollt: bissfest und gut. Auch das altmodische Jjajang mit denselben Nudeln ist ein Genuss."],
-      menu:["손칼국수, 옛날손짜장","Kalguksu, old-style jjajang noodles"],
+      d:["망원시장 안의 유명한 칼국수집입니다. 홍두깨로 직접 면을 밀어 만드는 집이라 면이 찰지고 맛있습니다. 저는 들깨수제비를 좋아하고, 칼국수 면으로 만든 옛날손짜장도 별미예요. 늘 웨이팅이 있는 편이지만 테이블 회전이 빨라 줄이 금방 줄어듭니다.",
+         "A famous noodle house inside Mangwon Market. The noodles are rolled out by hand with a wooden pin, chewy and good. My personal favorite is the perilla-seed sujebi (hand-torn dough soup), and the old-style jjajang made with the kalguksu noodles is a treat too. There's almost always a line, but tables turn over quickly, so it moves fast.",
+         "望远市场里有名的刀切面店。面条用木擀面杖手工擀制，劲道好吃。我个人喜欢紫苏籽面片汤，用刀切面做的老式炸酱面也是一绝。几乎总要排队，但翻台很快，队伍消化得也快。",
+         "望遠市場裡有名的刀切麵店。麵條用木擀麵杖手工擀製，勁道好吃。我個人喜歡紫蘇籽麵片湯，用刀切麵做的老式炸醬麵也是一絕。幾乎總要排隊，但翻桌很快，隊伍消化得也快。",
+         "望遠市場の中の有名なカルグクス店。麺棒で手打ちする麺はもちもちで美味。私はエゴマのスジェビ（すいとん）が好きで、カルグクスの麺で作る昔ながらのチャジャン麺も絶品です。いつも行列がありますが、回転が速いので列はすぐに進みます。",
+         "Casa de fideos famosa dentro del mercado Mangwon. La masa se estira a mano con rodillo: fideos tersos y sabrosos. Mi favorito es el sujebi de perilla (sopa de masa pellizcada), y el jjajang a la antigua hecho con los mismos fideos también es una delicia. Casi siempre hay cola, pero las mesas rotan rápido y avanza enseguida.",
+         "Célèbre maison de nouilles du marché Mangwon. La pâte est étalée au rouleau : nouilles élastiques et savoureuses. Mon préféré est le sujebi au périlla (soupe de pâte déchirée à la main), et le jjajang à l'ancienne, fait avec les mêmes nouilles, vaut aussi le détour. Il y a presque toujours la queue, mais les tables tournent vite et la file avance rapidement.",
+         "Berühmtes Nudelhaus im Mangwon-Markt. Die Nudeln werden mit dem Holzroller von Hand ausgerollt: bissfest und gut. Mein Favorit ist Sujebi mit Perilla (Suppe mit gezupftem Teig), und auch das altmodische Jjajang mit denselben Nudeln ist ein Genuss. Fast immer gibt es eine Schlange, doch die Tische wechseln schnell, sodass es zügig vorangeht."],
+      menu:["들깨수제비, 손칼국수, 옛날손짜장","Perilla-seed sujebi, kalguksu, old-style jjajang noodles"],
       addr:"망원로8길 29 (망원시장)",
       nurl:"https://naver.me/5suyGz8F", q:"홍두깨손칼국수 망원시장" },
-    { ko:"송정", walk:9, en:"Songjeong",
+    { ko:"송정", walk:9, en:"Songjeong", chips:["wait"],
       tag:["항정국밥","Pork soup with rice","猪肉汤饭","豬肉湯飯","豚クッパ","Sopa de cerdo con arroz","Soupe de porc au riz","Schweinesuppe mit Reis"],
-      d:["제가 정말 좋아하는 항정국밥 집입니다. 메뉴는 항정국밥 하나뿐이고 맵기와 양만 고르면 돼요. 함께 나오는 새우젓 양념장을 조금씩 얹어 먹으면 별미입니다. 시원하고 깔끔한 국밥 한 그릇을 비우고 나면 속이 든든해요. 식사 시간엔 웨이팅이 있는 편인데, 가게 앞 태블릿에 이름을 걸어두고 망원시장을 구경하다가 연락이 오면 돌아오면 됩니다.",
-         "A pork-jowl gukbap house I truly love. There's only one dish — you just choose spice level and size. Spoon on a little of the salted-shrimp sauce as you go; it makes the bowl. Clean, warming, satisfying. There's usually a line at mealtimes: put your name on the tablet out front, wander Mangwon Market, and come back when they call.",
-         "我非常喜欢的猪颈肉汤饭店。菜单只有一种，只需选辣度和分量。舀一点随餐的虾酱调味料放进去，风味更佳。汤头清爽干净，一碗下肚很满足。用餐时间常要排队：在店门口的平板上登记，先去逛逛望远市场，收到通知再回来即可。",
-         "我非常喜歡的豬頸肉湯飯店。菜單只有一種，只需選辣度和分量。舀一點隨餐的蝦醬調味料放進去，風味更佳。湯頭清爽乾淨，一碗下肚很滿足。用餐時間常要排隊：在店門口的平板上登記，先去逛逛望遠市場，收到通知再回來即可。",
-         "私の大好きな豚トロクッパの店。メニューはクッパ一つだけで、辛さと量を選ぶだけ。添えられたアミの塩辛ダレを少しずつのせて食べると絶品です。すっきり澄んだ一杯でお腹も満たされます。食事時は行列がち。店頭のタブレットに名前を登録して、望遠市場を見て回り、呼ばれたら戻りましょう。",
-         "Una casa de gukbap de papada que adoro. Solo hay un plato: eliges picante y tamaño. Ve añadiendo poco a poco la salsa de camarones salados — transforma el bol. Limpio, reconfortante, saciante. Suele haber cola a las horas de comer: apunta tu nombre en la tablet de la entrada, pasea por el mercado y vuelve cuando te avisen.",
-         "Une maison de gukbap à la gorge de porc que j'adore. Un seul plat au menu : on choisit juste le piquant et la taille. Ajoutez peu à peu le condiment aux crevettes salées — c'est lui qui fait le bol. Net, réconfortant, nourrissant. File fréquente aux heures des repas : inscrivez-vous sur la tablette à l'entrée, flânez au marché, revenez à l'appel.",
-         "Ein Gukbap-Haus, das ich sehr liebe. Es gibt nur ein Gericht — man wählt nur Schärfe und Größe. Nach und nach etwas Salzgarnelen-Sauce darübergeben: Sie macht die Schüssel aus. Klar, wärmend, sättigend. Zu Essenszeiten meist Schlange: Namen am Tablet vor der Tür eintragen, über den Markt bummeln, auf den Aufruf zurückkommen."],
+      d:["제가 정말 좋아하는 항정국밥 집입니다. 메뉴는 항정국밥 하나뿐이고 맵기와 양만 고르면 돼요. 함께 나오는 새우젓 양념장을 조금씩 얹어 먹으면 별미입니다. 시원하고 깔끔한 국밥 한 그릇을 비우고 나면 속이 든든해요. 식사 시간에는 거의 웨이팅이 있는 편이에요. 매장 입구에서 캐치테이블 앱으로 대기를 걸어두고, 근처 망원시장을 구경하며 기다리기 좋습니다. 사장님이 영어를 잘하셔서 소통하기 편하다고 합니다.",
+         "A pork-jowl gukbap house I truly love. There's only one dish — you just choose spice level and size. Spoon on a little of the salted-shrimp sauce as you go; it makes the bowl. Clean, warming, satisfying. There's almost always a line at mealtimes. Join the waitlist with the CatchTable app at the entrance, then browse nearby Mangwon Market while you wait. I hear the owner speaks good English, so communicating is easy.",
+         "我非常喜欢的猪颈肉汤饭店。菜单只有一种，只需选辣度和分量。舀一点随餐的虾酱调味料放进去，风味更佳。汤头清爽干净，一碗下肚很满足。用餐时间几乎都要排队。可在店门口用CatchTable应用登记候位，然后去附近的望远市场逛逛打发时间。听说老板英语很好，沟通很方便。",
+         "我非常喜歡的豬頸肉湯飯店。菜單只有一種，只需選辣度和分量。舀一點隨餐的蝦醬調味料放進去，風味更佳。湯頭清爽乾淨，一碗下肚很滿足。用餐時間幾乎都要排隊。可在店門口用CatchTable應用程式登記候位，再去附近的望遠市場逛逛打發時間。聽說老闆英文很好，溝通很方便。",
+         "私の大好きな豚トロクッパの店。メニューはクッパ一つだけで、辛さと量を選ぶだけ。添えられたアミの塩辛ダレを少しずつのせて食べると絶品です。すっきり澄んだ一杯でお腹も満たされます。食事時はほぼ行列ができます。入口でCatchTableアプリから順番待ちを登録し、近くの望遠市場を見て回りながら待つのがおすすめです。店主さんは英語が上手で、やり取りしやすいそうです。",
+         "Una casa de gukbap de papada que adoro. Solo hay un plato: eliges picante y tamaño. Ve añadiendo poco a poco la salsa de camarones salados — transforma el bol. Limpio, reconfortante, saciante. A las horas de comer casi siempre hay cola. Apúntate en la lista de espera con la app CatchTable en la entrada y pasea por el cercano mercado Mangwon mientras tanto. Dicen que el dueño habla bien inglés, así que es fácil entenderse.",
+         "Une maison de gukbap à la gorge de porc que j'adore. Un seul plat au menu : on choisit juste le piquant et la taille. Ajoutez peu à peu le condiment aux crevettes salées — c'est lui qui fait le bol. Net, réconfortant, nourrissant. Aux heures des repas, il y a presque toujours la queue. Inscrivez-vous sur la liste d'attente avec l'application CatchTable à l'entrée, puis flânez au marché Mangwon tout proche en attendant. On dit que le patron parle bien anglais, ce qui facilite les échanges.",
+         "Ein Gukbap-Haus, das ich sehr liebe. Es gibt nur ein Gericht — man wählt nur Schärfe und Größe. Nach und nach etwas Salzgarnelen-Sauce darübergeben: Sie macht die Schüssel aus. Klar, wärmend, sättigend. Zu Essenszeiten gibt es fast immer eine Schlange. Am Eingang über die CatchTable-App auf die Warteliste setzen und währenddessen über den nahen Mangwon-Markt bummeln. Der Inhaber soll gut Englisch sprechen, die Verständigung ist also leicht."],
       menu:["항정국밥 (맵기, 양 선택)","Pork-jowl gukbap (choose spice & size)"],
       hours:"11:30–20:30 (브레이크 15:00–17:00)",
       addr:"월드컵로17길 38", q:"송정 망원 국밥" },
@@ -1106,22 +1119,58 @@ function render() {
 }
 render();
 
-/* 사진 확대 보기 */
+/* 사진 확대 보기 — 같은 장소 사진을 좌우로 넘김 */
 const lb = $("lightbox");
-const lbImg = lb.querySelector("img");
+const lbTrack = lb.querySelector(".lb-track");
+const lbCount = lb.querySelector(".lb-count");
+const lbPrev = lb.querySelector(".lb-prev"), lbNext = lb.querySelector(".lb-next");
+let lbN = 0;
+function lbIdx() { return Math.round(lbTrack.scrollLeft / (lbTrack.clientWidth || 1)); }
+function lbUpdate() {
+  const i = Math.min(lbN - 1, Math.max(0, lbIdx()));
+  lbCount.textContent = lbN > 1 ? `${i + 1} / ${lbN}` : "";
+  lbPrev.disabled = i === 0; lbNext.disabled = i === lbN - 1;
+}
+function lbGo(d) { lbTrack.scrollTo({ left: (lbIdx() + d) * lbTrack.clientWidth, behavior: "smooth" }); }
+function lbOpen(strip, start) {
+  const imgs = [...strip.querySelectorAll("img")];
+  lbN = imgs.length;
+  lbTrack.innerHTML = "";
+  for (const im of imgs) {
+    const slide = document.createElement("div");
+    slide.className = "lb-slide";
+    const big = document.createElement("img");
+    big.alt = "";
+    /* 확대는 원본 비율 사진(images/full/). 없으면 정사각 사진 그대로 */
+    const sq = im.src;
+    big.onerror = () => { big.onerror = null; big.src = sq; };
+    big.src = sq.replace("/images/", "/images/full/");
+    slide.appendChild(big);
+    lbTrack.appendChild(slide);
+  }
+  lb.classList.toggle("multi", lbN > 1);
+  lb.classList.add("open");
+  document.body.style.overflow = "hidden";
+  lbTrack.scrollLeft = imgs.indexOf(start) * lbTrack.clientWidth;
+  lbUpdate();
+}
+function lbClose() { lb.classList.remove("open"); document.body.style.overflow = ""; lbTrack.innerHTML = ""; }
+lbTrack.addEventListener("scroll", lbUpdate, { passive: true });
+lbPrev.addEventListener("click", () => lbGo(-1));
+lbNext.addEventListener("click", () => lbGo(1));
+lb.querySelector(".lb-close").addEventListener("click", lbClose);
+lbTrack.addEventListener("click", e => { if (e.target.classList.contains("lb-slide")) lbClose(); });
 document.addEventListener("click", e => {
   const t = e.target;
-  if (t.closest && t.closest(".strip") && t.tagName === "IMG") {
-    /* 확대는 원본 비율 사진(images/full/). 없으면 정사각 사진 그대로 */
-    const sq = t.src;
-    lbImg.onerror = () => { lbImg.onerror = null; lbImg.src = sq; };
-    lbImg.src = sq.replace("/images/", "/images/full/");
-    lb.classList.add("open");
-  } else if (lb.classList.contains("open")) {
-    lb.classList.remove("open");
-  }
+  if (t.tagName === "IMG" && t.closest && t.closest(".strip")) lbOpen(t.closest(".strip"), t);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+document.addEventListener("keydown", e => {
+  if (!lb.classList.contains("open")) return;
+  if (e.key === "Escape") lbClose();
+  else if (e.key === "ArrowRight") lbGo(1);
+  else if (e.key === "ArrowLeft") lbGo(-1);
+});
+window.addEventListener("resize", () => { if (lb.classList.contains("open")) lbTrack.scrollLeft = lbIdx() * lbTrack.clientWidth; });
 </script>
 </body>
 </html>
